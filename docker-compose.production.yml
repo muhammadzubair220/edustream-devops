@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  api-gateway:
+    build: ./applications/api-gateway
+    ports:
+      - "3004:3004"
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:3003
+      - BACKEND_SERVICE_URL=http://backend:8080
+      - ANALYTICS_SERVICE_URL=http://analytics:3001
+    depends_on:
+      - auth-service
+      - backend
+      - analytics
+    networks:
+      - edustream-network
+
+  auth-service:
+    build: ./applications/auth-service
+    ports:
+      - "3003:3003"
+    environment:
+      - JWT_SECRET=your-super-secret-jwt-key
+      - NODE_ENV=production
+    networks:
+      - edustream-network
+
+  frontend:
+    build: ./applications/frontend
+    ports:
+      - "3000:80"
+    environment:
+      - REACT_APP_API_URL=http://localhost:3004/api/v1
+      - REACT_APP_AUTH_URL=http://localhost:3004/api/auth
+    depends_on:
+      - api-gateway
+    networks:
+      - edustream-network
+
+  backend:
+    build: ./applications/backend-php
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=mysql
+      - DB_DATABASE=edustream
+      - DB_USERNAME=root
+      - DB_PASSWORD=rootpassword
+    depends_on:
+      - mysql
+    networks:
+      - edustream-network
+
+  analytics:
+    build: ./applications/analytics-service
+    ports:
+      - "3001:3001"
+    environment:
+      - CLICKHOUSE_HOST=http://clickhouse:8123
+      - NODE_ENV=production
+    depends_on:
+      - clickhouse
+    networks:
+      - edustream-network
+
+  video-service:
+    build: ./applications/video-service
+    environment:
+      - NODE_ENV=production
+    networks:
+      - edustream-network
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      - MYSQL_ROOT_PASSWORD=rootpassword
+      - MYSQL_DATABASE=edustream
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - edustream-network
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass redispassword
+    networks:
+      - edustream-network
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+    networks:
+      - edustream-network
+
+networks:
+  edustream-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  clickhouse_data:
