@@ -1,0 +1,94 @@
+version: '3.8'
+
+services:
+  frontend:
+    build: ./applications/frontend
+    ports:
+      - "3000:80"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8080/api
+    depends_on:
+      - backend
+
+  backend:
+    build: ./applications/backend-php
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=mysql
+      - DB_DATABASE=edustream
+      - DB_USERNAME=root
+      - DB_PASSWORD=rootpassword
+      - REDIS_HOST=redis
+      - AWS_REGION=us-east-1
+      - S3_BUCKET=edustream-videos-local
+      - SQS_VIDEO_QUEUE_URL=http://localstack:4566/000000000000/video-queue
+    depends_on:
+      - mysql
+      - redis
+      - localstack
+
+  analytics:
+    build: ./applications/analytics-service
+    ports:
+      - "3001:3001"
+    environment:
+      - CLICKHOUSE_HOST=http://clickhouse:8123
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=
+      - PORT=3001
+    depends_on:
+      - clickhouse
+
+  video-service:
+    build: ./applications/video-service
+    environment:
+      - SQS_VIDEO_QUEUE_URL=http://localstack:4566/000000000000/video-queue
+      - S3_BUCKET=edustream-videos-local
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_REGION=us-east-1
+    depends_on:
+      - localstack
+
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=rootpassword
+      - MYSQL_DATABASE=edustream
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass redispassword
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./scripts/init-clickhouse.sql:/docker-entrypoint-initdb.d/init.sql
+
+  localstack:
+    image: localstack/localstack:latest
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3,sqs
+      - DEBUG=1
+      - DATA_DIR=/tmp/localstack/data
+    volumes:
+      - localstack_data:/tmp/localstack
+
+volumes:
+  mysql_data:
+  clickhouse_data:
+  localstack_data:
