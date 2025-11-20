@@ -1,0 +1,26 @@
+{
+  "name": "new-projects-devops",
+  "version": "1.0.0",
+  "description": "**GitHub**: https://github.com/muhammadzubair220/edustream-devops.git",
+  "main": "test-complete.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/muhammadzubair220/edustream-devops.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/muhammadzubair220/edustream-devops/issues"
+  },
+  "homepage": "https://github.com/muhammadzubair220/edustream-devops#readme",
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
